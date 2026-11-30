@@ -8,6 +8,7 @@ The input is a TOML file read from stdin:
 [meeting]
 name = "Discuss Rust"
 duration = "1h" # a positive multiple of 15 minutes: "15min", "30min", "45min", "1h", "1h15min", "2h", ...
+required = ["rust@nikomatsakis.com"] # emails of participants who must attend; defaults to [] if omitted
 
 [[participant]]
 name = "Niko"
@@ -27,13 +28,14 @@ Rules:
 - A participant's windows are unioned: overlapping or adjacent windows merge, so 09:00-10:00 and 10:00-11:00 fit a 1h meeting at 09:30.
 - A participant with an empty `available` list is never available.
 - Each `[[participant]]` entry is a separate participant; entries with the same name or email are not detected or merged.
-- All participants are optional; there is no notion of a required attendee.
+- `meeting.required` lists required participants by their exact, case-sensitive email string. Each listed email must match at least one participant entry; if multiple entries share that email, all of them are required.
+- Participants not listed in `meeting.required` are optional. An omitted or empty `required` list makes all participants optional.
 
 ## Candidate meetings
 
 - Meetings start on 15 minute boundaries (:00, :15, :30, :45) in UTC.
 - A participant can attend a meeting if the whole meeting, `[start, start + duration)`, lies inside their unioned availability.
-- A candidate is valid if at least one participant can attend.
+- A candidate is valid if every required participant can attend and at least one participant can attend overall.
 
 ## Choosing options
 
@@ -63,4 +65,4 @@ time,names,emails
 
 ## Errors
 
-Malformed input (invalid TOML, unknown time zone, bad date or time, a duration that is not a multiple of 15 minutes, `end_time` not after `start_time`) prints an error naming the participant and the field, and exits with a non-zero status.
+Malformed input (invalid TOML, unknown time zone, bad date or time, a duration that is not a multiple of 15 minutes, `end_time` not after `start_time`, or an email in `meeting.required` that matches no participant) prints an error naming the field and, where applicable, the participant or unmatched email, and exits with a non-zero status.
